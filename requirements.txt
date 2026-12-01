@@ -3,4 +3,4 @@ uvicorn==0.30.6
 aiogram==3.13.1
 aiosqlite==0.20.0
 python-multipart==0.0.9
-pydantic==2.11.7
+pydantic==2.9.2
