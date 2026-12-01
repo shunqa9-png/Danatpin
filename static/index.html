@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Donat Pin</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: #07090f;
+    --card: #101522;
+    --card2: #161d2f;
+    --border: rgba(255,255,255,0.08);
+    --text: #f3f6fc;
+    --muted: #8b95ab;
+    --accent: #3b82f6;
+    --accent-glow: rgba(59,130,246,0.35);
+    --nav-bg: rgba(15, 20, 34, 0.88);
+  }
+
+  /* 1. OQ FON MAVZUSI */
+  body.theme-light {
+    --bg: #f2f5fa;
+    --card: #ffffff;
+    --card2: #e8eef7;
+    --border: rgba(15,23,42,0.08);
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --accent-glow: rgba(37,99,235,0.25);
+    --nav-bg: rgba(255, 255, 255, 0.92);
+  }
+
+  /* 3. PREMIUM BMW ANIMATSIYALI MAVZU */
+  body.theme-bmw {
+    --bg: #04060b;
+    --card: rgba(12, 17, 29, 0.78);
+    --card2: rgba(20, 29, 48, 0.85);
+    --border: rgba(56, 189, 248, 0.22);
+    --text: #ffffff;
+    --muted: #94a3b8;
+    --accent: #0ea5e9;
+    --accent-glow: rgba(14, 165, 233, 0.45);
+    --nav-bg: rgba(10, 15, 26, 0.88);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 96px; overflow-x: hidden; transition: background 0.35s, color 0.35s; }
+
+  /* KIRISH SPLASH ANIMATSIYASI (Qora fon + D va P) */
+  #splash {
+    position: fixed; inset: 0; background: #000; z-index: 9999;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  #splash.hide { opacity: 0; transform: scale(1.08); pointer-events: none; }
+  .dp-wrap { display: flex; align-items: center; font-size: 64px; font-weight: 900; letter-spacing: -2px; }
+  .dp-d {
+    color: #3b82f6; text-shadow: 0 0 28px rgba(59,130,246,0.8);
+    animation: popD 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+  .dp-p {
+    color: #ffffff; margin-left: 4px; opacity: 0; transform: translateX(-24px) scale(0.7);
+    animation: slideP 0.65s 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+  .dp-sub {
+    margin-top: 10px; font-size: 13px; letter-spacing: 4px; color: #64748b; text-transform: uppercase;
+    opacity: 0; animation: fadeSub 0.5s 0.85s forwards;
+  }
+  @keyframes popD { 0% { opacity: 0; transform: scale(0.3); } 100% { opacity: 1; transform: scale(1); } }
+  @keyframes slideP { 100% { opacity: 1; transform: translateX(0) scale(1); } }
+  @keyframes fadeSub { 100% { opacity: 1; } }
+
+  /* BMW PREMIUM FON VA BARG ANIMATSIYASI */
+  #bmw-bg {
+    position: fixed; inset: 0; z-index: -1; display: none; pointer-events: none; overflow: hidden;
+    background: radial-gradient(circle at 50% 65%, #0c1b33 0%, #030508 75%);
+  }
+  body.theme-bmw #bmw-bg { display: block; }
+  .bmw-scene { position: absolute; bottom: 70px; left: 50%; transform: translateX(-50%); width: 340px; opacity: 0.55; }
+  .headlight {
+    animation: blinkLights 5s infinite ease-in-out;
+  }
+  .headlight.right { animation-delay: 2.5s; }
+  @keyframes blinkLights {
+    0%, 100% { opacity: 0.25; filter: drop-shadow(0 0 2px #38bdf8); }
+    50% { opacity: 1; filter: drop-shadow(0 0 18px #38bdf8); }
+  }
+  .leaf {
+    position: absolute; top: -20px; width: 10px; height: 10px; background: rgba(56, 189, 248, 0.35);
+    border-radius: 2px 10px; animation: fallLeaf linear infinite;
+  }
+  @keyframes fallLeaf {
+    0% { transform: translateY(-20px) rotate(0deg) translateX(0); opacity: 0; }
+    15% { opacity: 0.8; }
+    100% { transform: translateY(105vh) rotate(360deg) translateX(45px); opacity: 0; }
+  }
+
+  .container { max-width: 480px; margin: 0 auto; padding: 14px; }
+  .page { display: none; animation: fadeIn 0.25s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* HEADER */
+  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .user-box { display: flex; align-items: center; gap: 10px; }
+  .avatar {
+    width: 42px; height: 42px; border-radius: 50%; object-fit: cover;
+    border: 2px solid var(--accent); background: var(--card2);
+  }
+  .avatar.hidden { display: none; }
+  .greet { font-size: 12px; color: var(--muted); }
+  .uname { font-size: 16px; font-weight: 700; }
+  .top-btns { display: flex; gap: 8px; }
+  .pill-btn {
+    height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); font-weight: 700; font-size: 13px;
+    display: flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .pill-btn:active { transform: scale(0.88); }
+
+  /* BALANS KARTASI */
+  .balance-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+    padding: 16px; display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px; backdrop-filter: blur(12px);
+  }
+  .bal-label { font-size: 11px; color: var(--muted); letter-spacing: 0.8px; text-transform: uppercase; }
+  .bal-val { font-size: 24px; font-weight: 800; margin-top: 2px; }
+  .bal-val span { font-size: 14px; font-weight: 500; color: var(--muted); }
+  .topup-cta {
+    background: linear-gradient(135deg, #2563eb, #3b82f6); color: #fff; border: none;
+    padding: 11px 18px; border-radius: 14px; font-weight: 700; font-size: 14px;
+    box-shadow: 0 6px 20px var(--accent-glow); cursor: pointer;
+  }
+
+  /* TEZKOR TUGMALAR */
+  .quick-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .quick-btn {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px; color: var(--text); font-weight: 600; font-size: 13px;
+    display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
+  }
+
+  /* BANNER (IXCHAM VA 3 SONIYADA ALMASHADIGAN) */
+  .banner-box {
+    position: relative; width: 100%; height: 128px; border-radius: 18px; overflow: hidden;
+    background: var(--card); border: 1px solid var(--border); margin-bottom: 16px;
+  }
+  .banner-slide {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    opacity: 0; transition: opacity 0.6s ease;
+  }
+  .banner-slide.active { opacity: 1; }
+  .banner-placeholder {
+    height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #fff; text-align: center; padding: 12px;
+  }
+
+  /* O'YINLAR PANJARASI */
+  .sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .sec-title { font-size: 16px; font-weight: 700; }
+  .games-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+  .game-card { text-align: center; cursor: pointer; }
+  .game-img-wrap {
+    position: relative; width: 100%; aspect-ratio: 1/1; border-radius: 16px; overflow: hidden;
+    background: var(--card2); border: 1px solid var(--border);
+  }
+  .game-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+  .game-rate {
+    position: absolute; bottom: 4px; right: 4px; background: rgba(0,0,0,0.75);
+    color: #fbbf24; font-size: 10px; font-weight: 700; padding: 2px 5px; border-radius: 6px;
+  }
+  .game-name { font-size: 11px; font-weight: 600; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .empty-box {
+    background: var(--card); border: 1px dashed var(--border); border-radius: 16px;
+    padding: 20px; text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 14px;
+  }
+
+  /* TOP DONATERLAR KARTASI */
+  .top-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 14px 16px; display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px; cursor: pointer;
+  }
+
+  /* SHARXLAR (2-3 SONIYADA ALMASHADI) */
+  .review-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 14px; min-height: 76px; display: flex; flex-direction: column; justify-content: center;
+  }
+
+  /* TO'LDIRISH (KARTA VA BANKOMAT) */
+  .pay-method {
+    background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+    padding: 14px; display: flex; align-items: center; gap: 14px; margin-bottom: 10px; cursor: pointer;
+  }
+  .pay-icon { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; background: var(--card2); display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .amt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+  .amt-chip {
+    background: var(--card2); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px; text-align: center; font-weight: 700; cursor: pointer;
+  }
+  .input-box {
+    width: 100%; background: var(--card2); border: 1px solid var(--border); border-radius: 14px;
+    padding: 13px; color: var(--text); font-size: 16px; font-weight: 700; outline: none; margin-bottom: 10px;
+  }
+  .warn-box {
+    background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35);
+    color: #fca5a5; padding: 12px; border-radius: 14px; font-size: 12px; line-height: 1.45; margin: 10px 0;
+  }
+
+  /* PAKETLAR (PAYERPIN USLUBIDA) */
+  .pkg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .pkg-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 10px; display: flex; align-items: center; gap: 10px; cursor: pointer;
+  }
+  .pkg-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-glow); }
+  .pkg-icon { width: 44px; height: 44px; object-fit: contain; }
+
+  /* SUZUVCHI KAPSULA MENYU (PRUJINALI ANIMATSIYA BILAN) */
+  .nav-wrap {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    width: calc(100% - 28px); max-width: 420px; z-index: 100;
+  }
+  .nav-bar {
+    position: relative; display: grid; grid-template-columns: repeat(4, 1fr);
+    background: var(--nav-bg); backdrop-filter: blur(18px);
+    border: 1px solid var(--border); border-radius: 32px; padding: 5px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+  }
+  .nav-pill {
+    position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc(25% - 2.5px);
+    background: rgba(59, 130, 246, 0.18); border-radius: 26px;
+    transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .nav-item {
+    position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 7px 0; color: var(--muted); font-size: 11px; font-weight: 600;
+    cursor: pointer; transition: color 0.25s;
+  }
+  .nav-item svg { width: 21px; height: 21px; margin-bottom: 3px; transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .nav-item.active { color: var(--accent); }
+  .nav-item.active svg { transform: translateY(-2px) scale(1.15); }
+
+  /* MODAL */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 200;
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-sheet {
+    width: 100%; max-width: 480px; background: var(--card); border-radius: 24px 24px 0 0;
+    padding: 20px; max-height: 85vh; overflow-y: auto; border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+
+<!-- KIRISH ANIMATSIYASI (Qora fon + D va P) -->
+<div id="splash">
+  <div class="dp-wrap">
+    <span class="dp-d">D</span>
+    <span class="dp-p">P</span>
+  </div>
+  <div class="dp-sub">Donat Pin</div>
+</div>
+
+<!-- BMW PREMIUM FON VA SEKIN TUSHUVCHI BARGLAR -->
+<div id="bmw-bg">
+  <div class="leaf" style="left:12%; animation-duration:9s;"></div>
+  <div class="leaf" style="left:35%; animation-duration:12s; animation-delay:2s;"></div>
+  <div class="leaf" style="left:65%; animation-duration:10s; animation-delay:1s;"></div>
+  <div class="leaf" style="left:85%; animation-duration:11s; animation-delay:3s;"></div>
+  <svg class="bmw-scene" viewBox="0 0 400 180" fill="none">
+    <path d="M50 130 C75 75, 130 60, 200 60 C270 60, 325 75, 350 130 L365 145 L35 145 Z" stroke="#1e293b" stroke-width="3" fill="#070b14"/>
+    <!-- Chap BMW Angel Eyes fanar -->
+    <g class="headlight left">
+      <circle cx="95" cy="115" r="11" stroke="#38bdf8" stroke-width="3"/>
+      <circle cx="122" cy="115" r="11" stroke="#38bdf8" stroke-width="3"/>
+    </g>
+    <!-- O'ng BMW Angel Eyes fanar -->
+    <g class="headlight right">
+      <circle cx="278" cy="115" r="11" stroke="#38bdf8" stroke-width="3"/>
+      <circle cx="305" cy="115" r="11" stroke="#38bdf8" stroke-width="3"/>
+    </g>
+    <!-- BMW Panjara -->
+    <rect x="172" y="102" width="24" height="28" rx="8" stroke="#334155" stroke-width="2.5"/>
+    <rect x="204" y="102" width="24" height="28" rx="8" stroke="#334155" stroke-width="2.5"/>
+  </svg>
+</div>
+
+<div class="container">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="user-box">
+      <img id="user-avatar" class="avatar hidden" src="" alt="avatar" />
+      <div>
+        <div class="greet" data-i18n="hello">Salom 👋</div>
+        <div class="uname" id="user-name">Foydalanuvchi</div>
+      </div>
+    </div>
+    <div class="top-btns">
+      <button class="pill-btn" id="lang-btn" onclick="toggleLang()">UZ</button>
+      <button class="pill-btn" id="theme-btn" onclick="cycleTheme()">🌙</button>
+    </div>
+  </div>
+
+  <!-- 1. ASOSIY SAHIFA -->
+  <div id="page-home" class="page active">
+    <div class="balance-card">
+      <div>
+        <div class="bal-label" data-i18n="balance">BALANS</div>
+        <div class="bal-val"><span id="bal-num" style="font-size:24px;font-weight:800;color:var(--text)">0</span> <span data-i18n="sum">so'm</span></div>
+      </div>
+      <button class="topup-cta" onclick="switchTab(1)" data-i18n="topup_btn">+ To'ldirish</button>
+    </div>
+
+    <div class="quick-row">
+      <div class="quick-btn" onclick="openPromoModal()">🎟 <span data-i18n="promocodes">Promokodlar</span></div>
+      <a class="quick-btn" href="https://t.me/x7fan" target="_blank" style="text-decoration:none">🎧 <span data-i18n="support">Yordam</span></a>
+    </div>
+
+    <!-- 3 SONIYADA ALMASHADIGAN IXCHAM BANNER -->
+    <div class="banner-box" id="banner-box">
+      <div class="banner-placeholder">
+        <div style="font-weight:800;font-size:18px;">DONAT PIN</div>
+        <div style="font-size:12px;opacity:0.8;">Eng tez va arzon o'yin donatlari</div>
+      </div>
+    </div>
+
+    <div class="sec-head">
+      <div class="sec-title" data-i18n="popular_games">Ommabop o'yinlar</div>
+    </div>
+    <div id="games-container"></div>
+
+    <!-- TOP DONATERLAR (50 TA) -->
+    <div class="top-card" onclick="openTopModal()">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span style="font-size:24px;">🏆</span>
+        <div>
+          <div style="font-weight:700;font-size:14px;" data-i18n="top_donors">Top donaterlar</div>
+          <div style="font-size:12px;color:var(--muted);">Top 50</div>
+        </div>
+      </div>
+      <span style="color:var(--muted);font-weight:700;">›</span>
+    </div>
+
+    <!-- SHARXLAR (BOSHIDA 0, SOTIB OLINGANDA 2.5 SONIYADA ALMASHADI) -->
+    <div class="sec-head">
+      <div class="sec-title" data-i18n="reviews">Sharhlar</div>
+      <div style="font-size:12px;color:var(--muted);" id="review-count">0 ta</div>
+    </div>
+    <div class="review-card" id="review-box">
+      <div style="color:var(--muted);font-size:13px;text-align:center;" data-i18n="no_reviews">Hozircha sharhlar yo'q</div>
+    </div>
+  </div>
+
+  <!-- 2. TO'LDIRISH SAHIFASI -->
+  <div id="page-topup" class="page">
+    <h3 style="margin-bottom:12px;" data-i18n="choose_method">Qanday to'ldirasiz?</h3>
+    <div id="topup-step-1">
+      <div class="pay-method" onclick="selectPayMethod('card')">
+        <div class="pay-icon" id="card-icon-box">💳</div>
+        <div>
+          <div style="font-weight:700;" data-i18n="by_card">Karta orqali to'ldirish</div>
+          <div style="font-size:12px;color:var(--muted);" data-i18n="auto_p2p">Avto P2P tasdiqlash • 7 daqiqa</div>
+        </div>
+      </div>
+      <div class="pay-method" onclick="selectPayMethod('atm')">
+        <div class="pay-icon" id="atm-icon-box">🏧</div>
+        <div>
+          <div style="font-weight:700;" data-i18n="by_atm">Bankomat orqali to'ldirish</div>
+          <div style="font-size:12px;color:var(--muted);" data-i18n="atm_desc">Naqd pul • Chekni admin tasdiqlaydi</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUMMA KIRITISH -->
+    <div id="topup-step-2" style="display:none;">
+      <button class="pill-btn" onclick="resetTopup()" style="margin-bottom:10px;">← Orqaga</button>
+      <div class="amt-grid">
+        <div class="amt-chip" onclick="setAmt(10000)">10 000</div>
+        <div class="amt-chip" onclick="setAmt(25000)">25 000</div>
+        <div class="amt-chip" onclick="setAmt(50000)">50 000</div>
+        <div class="amt-chip" onclick="setAmt(100000)">100 000</div>
+      </div>
+      <input type="number" id="topup-amount" class="input-box" placeholder="Summani kiriting (min 1000)" />
+      <button class="topup-cta" style="width:100%;" onclick="proceedPayment()">Davom etish</button>
+    </div>
+
+    <!-- P2P KARTA OYNASI (7 MINUT TAYMER) -->
+    <div id="topup-p2p" style="display:none;">
+      <div class="balance-card" style="flex-direction:column;align-items:flex-start;gap:8px;">
+        <div style="display:flex;justify-content:space-between;width:100%;">
+          <span style="font-size:12px;color:var(--muted);">Aynan shu summani o'tkazing:</span>
+          <span id="p2p-timer" style="color:#38bdf8;font-weight:800;">07:00</span>
+        </div>
+        <div id="p2p-sum" style="font-size:24px;font-weight:800;">0 so'm</div>
+        <div style="width:100%;border-top:1px solid var(--border);padding-top:10px;display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div id="p2p-card" style="font-weight:800;font-size:16px;">6262 9102 2412 0022</div>
+            <div id="p2p-holder" style="font-size:12px;color:var(--muted);">Qadamboyev Zohir</div>
+          </div>
+          <button class="pill-btn" onclick="copyText('6262910224120022')">Nusxa</button>
+        </div>
+      </div>
+      <div class="warn-box">
+        ⚠️ <b>DIQQAT:</b> Ko'rsatilgan summadan <b>1 so'm kam yoki ortiq</b> tashlasangiz tizim avtomatik tasdiqlamaydi! Vaqt: 7 daqiqa.
+      </div>
+      <button class="topup-cta" style="width:100%;" onclick="checkP2P()">To'lovni tekshirish</button>
+    </div>
+
+    <!-- BANKOMAT CHEK YUKLASH -->
+    <div id="topup-atm" style="display:none;">
+      <div class="balance-card" style="flex-direction:column;align-items:flex-start;gap:6px;">
+        <div style="font-size:12px;color:var(--muted);">Bankomat orqali ushbu kartaga tashlang:</div>
+        <div style="font-weight:800;font-size:16px;">6262 9102 2412 0022</div>
+        <div style="font-size:12px;color:var(--muted);">Qadamboyev Zohir • Summa: <b id="atm-sum">0</b> so'm</div>
+      </div>
+      <input type="file" id="atm-file" accept="image/*" class="input-box" />
+      <button class="topup-cta" style="width:100%;" onclick="uploadAtmReceipt()">Chekni adminga yuborish</button>
+    </div>
+  </div>
+
+  <!-- 3. HISOBOTLAR (KIRIM-CHIQIM) -->
+  <div id="page-history" class="page">
+    <h3 style="margin-bottom:12px;" data-i18n="reports">Hisobotlar (Kirim-chiqim)</h3>
+    <div id="history-list"></div>
+  </div>
+
+  <!-- 4. PROFIL -->
+  <div id="page-profile" class="page">
+    <div class="balance-card">
+      <div class="user-box">
+        <img id="prof-avatar" class="avatar hidden" src="" />
+        <div>
+          <div id="prof-name" style="font-weight:800;font-size:16px;">Foydalanuvchi</div>
+          <div id="prof-id" style="font-size:12px;color:var(--muted);">ID: 0</div>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:11px;color:var(--muted);">BALANS</div>
+        <div id="prof-bal" style="font-weight:800;">0 so'm</div>
+      </div>
+    </div>
+
+    <div class="top-card" onclick="openPromoModal()">
+      <span>🎟 <b data-i18n="promocode">Promokod</b></span><span>›</span>
+    </div>
+    <div class="top-card" onclick="openRefModal()">
+      <span>👥 <b data-i18n="invite_friend">Do'st taklif qilish (+300 so'm)</b></span><span>›</span>
+    </div>
+    <div class="top-card" onclick="openTopModal()">
+      <span>🏆 <b data-i18n="top_donors">Top donaterlar (Top 50)</b></span><span>›</span>
+    </div>
+    <div class="top-card" onclick="cycleTheme()">
+      <span>🎨 <b data-i18n="theme_label">Mavzu (Qora / Oq / BMW Premium)</b></span><span id="theme-name">Qora</span>
+    </div>
+    <a class="top-card" href="https://t.me/x7fan" target="_blank" style="text-decoration:none;color:var(--text);">
+      <span>🆘 <b data-i18n="support_center">Yordam markazi (@x7fan)</b></span><span>›</span>
+    </a>
+
+    <div style="text-align:center;margin-top:24px;font-size:12px;color:var(--muted);">
+      Versiya 1.0 • Yaratuvchi: <a href="https://t.me/x7fan" style="color:var(--accent);text-decoration:none;">@x7fan</a>
+    </div>
+  </div>
+</div>
+
+<!-- PASTKI SUZUVCHI KAPSULA MENYU -->
+<div class="nav-wrap">
+  <div class="nav-bar">
+    <div class="nav-pill" id="nav-pill"></div>
+    <div class="nav-item active" onclick="switchTab(0)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+      <span data-i18n="nav_home">Asosiy</span>
+    </div>
+    <div class="nav-item" onclick="switchTab(1)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="16" cy="12" r="1.5"/></svg>
+      <span data-i18n="nav_topup">To'ldirish</span>
+    </div>
+    <div class="nav-item" onclick="switchTab(2)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+      <span data-i18n="nav_reports">Hisobotlar</span>
+    </div>
+    <div class="nav-item" onclick="switchTab(3)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 14.5-4 16 0"/></svg>
+      <span data-i18n="nav_profile">Profil</span>
+    </div>
+  </div>
+</div>
+
+<!-- MODALLAR -->
+<div class="modal-bg" id="modal-bg" onclick="if(event.target===this)closeModal()">
+  <div class="modal-sheet" id="modal-body"></div>
+</div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+const tgUser = tg?.initDataUnsafe?.user || { id: 123456, first_name: "Zohir", username: "x7fan", photo_url: "" };
+let appData = null;
+let currentLang = "uz";
+let themes = ["dark", "light", "bmw"];
+let themeIdx = 0;
+let selectedPayMethod = "card";
+let currentTxId = null;
+let p2pInterval = null;
+
+const dict = {
+  uz: {
+    hello: "Salom 👋", balance: "BALANS", sum: "so'm", topup_btn: "+ To'ldirish",
+    promocodes: "Promokodlar", support: "Yordam", popular_games: "Ommabop o'yinlar",
+    top_donors: "Top donaterlar", reviews: "Sharhlar", no_reviews: "Hozircha sharhlar yo'q",
+    choose_method: "Qanday to'ldirasiz?", by_card: "Karta orqali to'ldirish",
+    auto_p2p: "Avto P2P tasdiqlash • 7 daqiqa", by_atm: "Bankomat orqali to'ldirish",
+    atm_desc: "Naqd pul • Chekni admin tasdiqlaydi", reports: "Hisobotlar (Kirim-chiqim)",
+    promocode: "Promokod", invite_friend: "Do'st taklif qilish (+300 so'm)",
+    theme_label: "Mavzu", support_center: "Yordam markazi (@x7fan)",
+    nav_home: "Asosiy", nav_topup: "To'ldirish", nav_reports: "Hisobotlar", nav_profile: "Profil"
+  },
+  ru: {
+    hello: "Привет 👋", balance: "БАЛАНС", sum: "сум", topup_btn: "+ Пополнить",
+    promocodes: "Промокоды", support: "Помощь", popular_games: "Популярные игры",
+    top_donors: "Топ донатеры", reviews: "Отзывы", no_reviews: "Пока нет отзывов",
+    choose_method: "Как пополнить?", by_card: "Пополнение картой",
+    auto_p2p: "Авто P2P подтверждение • 7 минут", by_atm: "Через банкомат",
+    atm_desc: "Наличные • Чек проверяет админ", reports: "Отчёты (Приход-расход)",
+    promocode: "Промокод", invite_friend: "Пригласить друга (+300 сум)",
+    theme_label: "Тема", support_center: "Центр поддержки (@x7fan)",
+    nav_home: "Главная", nav_topup: "Пополнить", nav_reports: "Отчёты", nav_profile: "Профиль"
+  }
+};
+
+// Splash animatsiyasini yopish
+setTimeout(() => document.getElementById("splash").classList.add("hide"), 1500);
+
+async function initApp() {
+  // Telegram profil rasmi va niki
+  document.getElementById("user-name").innerText = tgUser.first_name || "User";
+  document.getElementById("prof-name").innerText = tgUser.first_name || "User";
+  document.getElementById("prof-id").innerText = "ID: " + tgUser.id;
+  if (tgUser.photo_url) {
+    ["user-avatar", "prof-avatar"].forEach(id => {
+      const el = document.getElementById(id);
+      el.src = tgUser.photo_url;
+      el.classList.remove("hidden");
+    });
+  }
+
+  const res = await fetch("/api/init", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      user_id: tgUser.id,
+      full_name: tgUser.first_name || "User",
+      username: tgUser.username || "",
+      photo_url: tgUser.photo_url || ""
+    })
+  });
+  appData = await res.json();
+  renderAll();
+}
+
+function renderAll() {
+  if (!appData) return;
+  const bal = Number(appData.user.balance || 0).toLocaleString("ru-RU");
+  document.getElementById("bal-num").innerText = bal;
+  document.getElementById("prof-bal").innerText = bal + " so'm";
+
+  // To'lov rasmlari
+  if (appData.settings.card_icon) {
+    document.getElementById("card-icon-box").innerHTML = `<img src="${appData.settings.card_icon}" style="width:100%;height:100%;border-radius:12px;object-fit:cover;">`;
+  }
+  if (appData.settings.atm_icon) {
+    document.getElementById("atm-icon-box").innerHTML = `<img src="${appData.settings.atm_icon}" style="width:100%;height:100%;border-radius:12px;object-fit:cover;">`;
+  }
+
+  // Bannerlar (3 soniyada almashadi)
+  const bBox = document.getElementById("banner-box");
+  if (appData.banners.length > 0) {
+    bBox.innerHTML = appData.banners.map((url, i) => `<img src="${url}" class="banner-slide ${i===0?'active':''}">`).join("");
+    let bIdx = 0;
+    setInterval(() => {
+      const slides = bBox.querySelectorAll(".banner-slide");
+      if (slides.length > 1) {
+        slides[bIdx].classList.remove("active");
+        bIdx = (bIdx + 1) % slides.length;
+        slides[bIdx].classList.add("active");
+      }
+    }, 3000);
+  }
+
+  // O'yinlar (boshida bo'sh)
+  const gBox = document.getElementById("games-container");
+  if (appData.games.length === 0) {
+    gBox.innerHTML = `<div class="empty-box">🎮 Hozircha o'yinlar qo'shilmagan</div>`;
+  } else {
+    gBox.innerHTML = `<div class="games-grid">` + appData.games.map(g => `
+      <div class="game-card" onclick="openGame(${g.id}, '${g.name}', '${g.image_url}')">
+        <div class="game-img-wrap">
+          <img src="${g.image_url}" />
+          <div class="game-rate">★ ${g.rating}</div>
+        </div>
+        <div class="game-name">${g.name}</div>
+      </div>
+    `).join("") + `</div>`;
+  }
+
+  // Sharhlar (boshida 0 ta, sotib olinganda 2.5 soniyada almashadi)
+  const rBox = document.getElementById("review-box");
+  document.getElementById("review-count").innerText = appData.reviews.length + " ta";
+  if (appData.reviews.length > 0) {
+    let rIdx = 0;
+    const showRev = () => {
+      const r = appData.reviews[rIdx];
+      rBox.innerHTML = `
+        <div style="font-weight:700;font-size:14px;margin-bottom:4px;">${r.text}</div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);">
+          <span>👤 ${r.author}</span><span style="color:#fbbf24;">★★★★★</span>
+        </div>`;
+      rIdx = (rIdx + 1) % appData.reviews.length;
+    };
+    showRev();
+    if (appData.reviews.length > 1) setInterval(showRev, 2500);
+  }
+
+  // Hisobotlar
+  const hBox = document.getElementById("history-list");
+  if (appData.history.length === 0) {
+    hBox.innerHTML = `<div class="empty-box">📊 Hozircha kirim-chiqim tarixi bo'sh</div>`;
+  } else {
+    hBox.innerHTML = appData.history.map(h => {
+      const isPlus = h.type !== "order";
+      return `
+        <div class="balance-card" style="padding:12px 14px;margin-bottom:8px;">
+          <div>
+            <div style="font-weight:700;font-size:13px;">${h.title}</div>
+            <div style="font-size:11px;color:var(--muted);">${h.date} • ${h.status}</div>
+          </div>
+          <div style="font-weight:800;color:${isPlus?'#22c55e':'#f87171'};">
+            ${isPlus?'+':'-'}${Number(h.amount).toLocaleString("ru-RU")} so'm
+          </div>
+        </div>`;
+    }).join("");
+  }
+}
+
+function switchTab(idx) {
+  document.querySelectorAll(".page").forEach((p, i) => p.classList.toggle("active", i === idx));
+  document.querySelectorAll(".nav-item").forEach((n, i) => n.classList.toggle("active", i === idx));
+  document.getElementById("nav-pill").style.transform = `translateX(${idx * 100}%)`;
+}
+
+function toggleLang() {
+  currentLang = currentLang === "uz" ? "ru" : "uz";
+  document.getElementById("lang-btn").innerText = currentLang.toUpperCase();
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const key = el.getAttribute("data-i18n");
+    if (dict[currentLang][key]) el.innerText = dict[currentLang][key];
+  });
+}
+
+function cycleTheme() {
+  themeIdx = (themeIdx + 1) % themes.length;
+  const t = themes[themeIdx];
+  document.body.className = t === "dark" ? "" : "theme-" + t;
+  document.getElementById("theme-btn").innerText = t === "dark" ? "🌙" : (t === "light" ? "☀️" : "🏎");
+  document.getElementById("theme-name").innerText = t === "dark" ? "Qora" : (t === "light" ? "Oq" : "BMW Premium");
+}
+
+// O'yin ichiga kirish (Payerpin uslubida PNG ikonka paketlar)
+async function openGame(id, name, img) {
+  const res = await fetch(`/api/games/${id}/packages`);
+  const data = await res.json();
+  let selectedPkg = null;
+
+  const html = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+      <img src="${img}" style="width:48px;height:48px;border-radius:14px;object-fit:cover;" />
+      <h3 style="margin:0;">${name}</h3>
+    </div>
+    <input type="text" id="player-id-inp" class="input-box" placeholder="O'yin ID raqamingizni kiriting" />
+    <div style="font-weight:700;font-size:14px;">Paketni tanlang:</div>
+    <div class="pkg-grid" id="pkg-grid">
+      ${data.packages.map(p => `
+        <div class="pkg-card" onclick="selectPkg(this, ${p.id})">
+          <img src="${p.icon_url}" class="pkg-icon" />
+          <div>
+            <div style="font-weight:800;font-size:13px;">${p.title}</div>
+            <div style="font-size:12px;color:var(--accent);font-weight:700;">${Number(p.price).toLocaleString("ru-RU")} so'm</div>
+          </div>
+        </div>
+      `).join("")}
+    </div>
+    <button class="topup-cta" style="width:100%;margin-top:14px;" onclick="buySelectedPkg()">Sotib olish</button>
+  `;
+  openModal(html);
+}
+
+let chosenPkgId = null;
+function selectPkg(el, id) {
+  document.querySelectorAll(".pkg-card").forEach(c => c.classList.remove("selected"));
+  el.classList.add("selected");
+  chosenPkgId = id;
+}
+
+async function buySelectedPkg() {
+  const pid = document.getElementById("player-id-inp").value.trim();
+  if (!chosenPkgId || !pid) return alert("Paket va o'yin ID raqamini kiriting!");
+  const res = await fetch("/api/buy", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user_id: tgUser.id, package_id: chosenPkgId, player_id: pid })
+  });
+  const d = await res.json();
+  if (!res.ok) return alert(d.detail || "Xatolik");
+  alert("✅ Xarid muvaffaqiyatli amalga oshirildi!");
+  closeModal();
+  initApp();
+}
+
+// To'ldirish jarayoni
+function selectPayMethod(m) {
+  selectedPayMethod = m;
+  document.getElementById("topup-step-1").style.display = "none";
+  document.getElementById("topup-step-2").style.display = "block";
+}
+function resetTopup() {
+  clearInterval(p2pInterval);
+  document.getElementById("topup-step-1").style.display = "block";
+  document.getElementById("topup-step-2").style.display = "none";
+  document.getElementById("topup-p2p").style.display = "none";
+  document.getElementById("topup-atm").style.display = "none";
+}
+function setAmt(v) { document.getElementById("topup-amount").value = v; }
+
+async function proceedPayment() {
+  const amt = Number(document.getElementById("topup-amount").value);
+  if (amt < 1000) return alert("Minimal summa 1000 so'm");
+  document.getElementById("topup-step-2").style.display = "none";
+
+  if (selectedPayMethod === "card") {
+    const res = await fetch("/api/topup/create", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: tgUser.id, amount: amt, method: "card" })
+    });
+    const d = await res.json();
+    currentTxId = d.tx_id;
+    document.getElementById("p2p-sum").innerText = amt.toLocaleString("ru-RU") + " so'm";
+    document.getElementById("topup-p2p").style.display = "block";
+    startTimer(420);
+  } else {
+    document.getElementById("atm-sum").innerText = amt.toLocaleString("ru-RU");
+    document.getElementById("topup-atm").style.display = "block";
+  }
+}
+
+function startTimer(sec) {
+  clearInterval(p2pInterval);
+  p2pInterval = setInterval(() => {
+    sec--;
+    const m = String(Math.floor(sec / 60)).padStart(2, "0");
+    const s = String(sec % 60).padStart(2, "0");
+    document.getElementById("p2p-timer").innerText = `${m}:${s}`;
+    if (sec <= 0) {
+      clearInterval(p2pInterval);
+      alert("7 daqiqa vaqt tugadi! Qaytadan so'rov yarating.");
+      resetTopup();
+    }
+  }, 1000);
+}
+
+async function checkP2P() {
+  const res = await fetch(`/api/topup/verify/${currentTxId}`, { method: "POST" });
+  const d = await res.json();
+  if (d.status === "approved") {
+    alert("✅ To'lov tasdiqlandi! Balans yangilandi.");
+    resetTopup();
+    initApp();
+  } else {
+    alert("⏳ To'lov kutilmoqda. Aynan ko'rsatilgan summani o'tkazganingizga ishonch hosil qiling.");
+  }
+}
+
+async function uploadAtmReceipt() {
+  const file = document.getElementById("atm-file").files[0];
+  const amt = document.getElementById("topup-amount").value;
+  if (!file) return alert("Chek rasmini tanlang!");
+  const fd = new FormData();
+  fd.append("user_id", tgUser.id);
+  fd.append("amount", amt);
+  fd.append("receipt", file);
+  await fetch("/api/topup/atm", { method: "POST", body: fd });
+  alert("✅ Chek adminga yuborildi! Tasdiqlangach balansingizga tushadi.");
+  resetTopup();
+}
+
+// Modallar (Top 50, Promokod, Referal)
+function openTopModal() {
+  const list = appData?.top_donors || [];
+  openModal(`
+    <h3 style="margin-bottom:12px;">🏆 Top 50 Donaterlar</h3>
+    ${list.length === 0 ? '<div class="empty-box">Hozircha ro\'yxat bo\'sh</div>' :
+      list.map((u, i) => `
+        <div class="balance-card" style="padding:10px 12px;margin-bottom:8px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <b>#${i+1}</b>
+            ${u.photo_url ? `<img src="${u.photo_url}" class="avatar" style="width:34px;height:34px;">` : ''}
+            <div>
+              <div style="font-weight:700;font-size:13px;">${u.name}</div>
+              <div style="font-size:11px;color:var(--muted);">@${u.username || 'user'}</div>
+            </div>
+          </div>
+          <div style="font-weight:800;color:var(--accent);">${Number(u.amount).toLocaleString("ru-RU")} so'm</div>
+        </div>
+      `).join("")}
+  `);
+}
+
+function openPromoModal() {
+  openModal(`
+    <h3 style="margin-bottom:10px;">🎟 Promokod</h3>
+    <input type="text" id="promo-inp" class="input-box" placeholder="Promokodni kiriting (masalan: ZOHIR)" />
+    <button class="topup-cta" style="width:100%;" onclick="submitPromo()">Faollashtirish</button>
+  `);
+}
+
+async function submitPromo() {
+  const code = document.getElementById("promo-inp").value.trim();
+  const res = await fetch("/api/promo", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user_id: tgUser.id, code })
+  });
+  const d = await res.json();
+  alert(d.message || d.detail);
+  if (res.ok) { closeModal(); initApp(); }
+}
+
+function openRefModal() {
+  const botUser = appData?.settings?.bot_username || "DonatPinBot";
+  const link = `https://t.me/${botUser}?start=${tgUser.id}`;
+  openModal(`
+    <h3 style="margin-bottom:8px;">👥 Do'st taklif qilish</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">
+      Har bir do'stingiz sizning havolangiz orqali botga <b>/start</b> bossa, hisobingizga avtomatik <b>300 so'm</b> tushadi!
+    </p>
+    <input type="text" class="input-box" value="${link}" readonly />
+    <button class="topup-cta" style="width:100%;" onclick="copyText('${link}')">Havoladan nusxa olish</button>
+  `);
+}
+
+function openModal(html) {
+  document.getElementById("modal-body").innerHTML = html;
+  document.getElementById("modal-bg").classList.add("open");
+}
+function closeModal() { document.getElementById("modal-bg").classList.remove("open"); }
+function copyText(txt) { navigator.clipboard.writeText(txt); alert("Nusxa olindi!"); }
+
+initApp();
+</script>
+</body>
+</html>
